@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj
+
+version: 2
+
+project_name: growkit
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: growkit
+    main: ./growkit.go
+    binary: growkit
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- .Os }}_
+      {{- .Arch }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - "^ci:"
+      - Merge pull request
+      - Merge branch
+
+brews:
+  - name: growkit
+    repository:
+      owner: pipejesus
+      name: homebrew-pipejesus
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+
+    commit_msg_template: "Brew formula update for {{ .ProjectName }} version {{ .Tag }}"
+
+    # directory: Formula
+
+    homepage: "https://github.com/pipejesus/growkit"
+    description: "A tool for automating new local git repositories from starter templates"
+    license: "MIT"
+
+    # Dependencies (if any)
+    dependencies:
+      - name: git
+
+    test: |
+      system "#{bin}/growkit", "-h"
+
+    install: |
+      bin.install "growkit"
+
+release:
+  github:
+    owner: pipejesus
+    name: growkit
+
+  draft: false
+  prerelease: auto
+
+  name_template: "v{{.Version}}"
